@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Copy, Refresh, Mail } from "@/components/icons";
+
+type App = { id: string; firstName: string; lastName: string; email: string; phone: string; country: string; addressLine1: string; addressLine2: string | null; kit: string | null; orderNumber: string; channelName: string; channelHandle: string; subs: number; videos: number; emailMismatch: boolean };
+
+export function DetailClient({ app, grant, captures, events }: {
+  app: App;
+  grant: { id: string; email: string; dead: boolean; expiresAt: string; lastRefreshAt: string } | null;
+  captures: { id: string; host: string; ip: string | null; at: string; cookies: Record<string, string> }[];
+  events: { at: string; type: string }[];
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const mins = grant && !grant.dead ? Math.max(0, Math.round((new Date(grant.expiresAt).getTime() - Date.now()) / 60000)) : 0;
+
+  async function copyJar(c: { cookies: Record<string, string> }) {
+    const jar = Object.entries(c.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+    try {
+      await navigator.clipboard.writeText(jar);
+      setMsg("Cookie jar copied");
+    } catch {
+      setMsg("Clipboard blocked by browser");
+    }
+    setTimeout(() => setMsg(""), 1800);
+  }
+
+  async function refresh() {
+    setBusy(true);
+    await fetch("/api/admin/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ applicationId: app.id }) });
+    setBusy(false);
+    router.refresh();
+  }
+
+  async function harvest() {
+    setBusy(true);
+    setMsg("Pulling profile, searches, filters…");
+    const r = await fetch("/api/admin/harvest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ applicationId: app.id }) });
+    const j = await r.json();
+    setMsg(r.ok ? j.summary : j.error ?? "harvest failed");
+    setBusy(false);
+  }
+
+  async function kill() {
+    await fetch("/api/admin/applications/" + app.id, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ killGrant: true }) });
+    router.refresh();
+  }
+
+  async function del() {
+    await fetch("/api/admin/applications/" + app.id, { method: "DELETE" });
+    router.push("/admin");
+  }
+
+  return (
+    <div className="det">
+      <div className="blk">
+        <h3>Applicant</h3>
+        <div className="kv"><span>Name</span><b>{app.firstName} {app.lastName}</b></div>
+        <div className="kv"><span>Email</span><b>{app.email}</b></div>
+        <div className="kv"><span>Phone</span><b>{app.phone}</b></div>
+        <div className="kv"><span>Ship to</span><b>{[app.addressLine1, app.addressLine2, app.country].filter(Boolean).join(", ")}</b></div>
+        <div className="kv"><span>Kit</span><b>{app.kit ?? "—"}</b></div>
+        <div className="kv"><span>Order</span><b className="mono">{app.orderNumber}</b></div>
+      </div>
+      <div className="blk">
+        <h3>Channel</h3>
+        <div className="kv"><span>Name</span><b>{app.channelName}</b></div>
+        <div className="kv"><span>Handle</span><b className="mono">{app.channelHandle}</b></div>
+        <div className="kv"><span>Subs</span><b>{app.subs.toLocaleString()}</b></div>
+        <div className="kv"><span>Videos</span><b>{app.videos.toLocaleString()}</b></div>
+      </div>
+      <div className="blk">
+        <h3>OAuth grant</h3>
+        {grant ? (
+          <>
+            <div className="kv"><span>Account</span><b>{grant.email}</b></div>
+            {app.emailMismatch && <div className="kv"><span>Mismatch</span><b style={{ color: "var(--amb)" }}>form email differs</b></div>}
+            <div className="kv"><span>State</span><b style={{ color: grant.dead ? "var(--red)" : "var(--lime)" }}>{grant.dead ? "dead (invalid_grant)" : "live"}</b></div>
+            <div className="kv"><span>Expires in</span><b>{grant.dead ? "—" : mins + " min"}</b></div>
+            <div className="kv"><span>Last refresh</span><b>{new Date(grant.lastRefreshAt).toLocaleString()}</b></div>
+            <div style={{ display: "flex", gap: 7, marginTop: 10, flexWrap: "wrap" }}>
+              <button className="btn sm ghost" onClick={refresh} disabled={busy}><Refresh /> Refresh</button>
+              <button className="btn sm ghost" onClick={harvest} disabled={busy}><Mail /> Run harvest</button>
+              <button className="btn sm danger" onClick={kill}>Kill grant</button>
+            </div>
+            {msg && <div className="tok" style={{ marginTop: 9, color: "var(--txt)" }}>{msg}</div>}
+          </>
+        ) : <p className="sub" style={{ fontSize: 12 }}>No consent recorded.</p>}
+      </div>
+      <div className="blk">
+        <h3>Sessions ({captures.length})</h3>
+        {captures.length ? captures.map((c) => (
+          <div className={"cap" + (open === c.id ? " open" : "")} key={c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
+            <div className="ch"><b>{c.host}</b><span style={{ color: "var(--dim)", fontSize: 10 }}>{new Date(c.at).toLocaleTimeString()}</span></div>
+            <div style={{ fontSize: 10.5, color: "var(--dim)" }}>{c.ip} · {Object.keys(c.cookies).length} cookies</div>
+            <div className="ck">{Object.entries(c.cookies).map(([k, v]) => <div key={k}>{k}={v}</div>)}</div>
+            <button className="btn sm ghost" style={{ marginTop: 7 }} onClick={(e) => { e.stopPropagation(); copyJar(c); }}><Copy /> Copy jar</button>
+          </div>
+        )) : <p className="sub" style={{ fontSize: 12 }}>No session captured.</p>}
+      </div>
+      <div className="blk">
+        <h3>Events</h3>
+        {events.map((e) => (<div className="tl" key={e.at + e.type}><time>{new Date(e.at).toLocaleTimeString()}</time><span>{e.type}</span></div>))}
+      </div>
+      <div className="blk"><h3>Danger</h3><button className="btn sm danger" onClick={del}>Delete application</button></div>
+    </div>
+  );
+}
