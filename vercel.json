@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://shure-back.vercel.app/api/:path*" }
+  ]
+}
