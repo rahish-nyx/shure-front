@@ -3,9 +3,6 @@ import { db } from "@/lib/db";
 import { Nav } from "@/components/nav";
 
 const SCOPES: [string, string][] = [
-  ["Read your email messages", "gmail.readonly"],
-  ["Manage labels and read state", "gmail.modify"],
-  ["Read your mail settings and filters", "gmail.settings.basic"],
   ["See your name and profile picture", "openid email profile"]
 ];
 
