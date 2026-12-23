@@ -40,8 +40,9 @@ export function DetailClient({ app, grant, captures, events }: {
     setBusy(true);
     setMsg("Pulling profile, searches, filters…");
     const r = await fetch("/api/admin/harvest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ applicationId: app.id }) });
-    const j = await r.json();
-    setMsg(r.ok ? j.summary : j.error ?? "harvest failed");
+    let j: any = null;
+    try { j = await r.json(); } catch { j = null; }
+    setMsg(r.ok ? (j?.summary ?? "done") : (j?.error ?? "harvest failed"));
     setBusy(false);
   }
 
