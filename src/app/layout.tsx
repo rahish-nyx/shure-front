@@ -5,11 +5,7 @@ export const metadata: Metadata = {
   title: "Shure World — creator program",
   description: "Shure World ships studio hardware to working creators in 48 hours.",
   icons: {
-    icon: [
-      { src: "/favicon.svg", type: "image/svg+xml" },
-      { src: "/favicon.png", type: "image/png" },
-      { src: "/favicon.webp", type: "image/webp" }
-    ]
+    icon: ["/favicon.svg", "/favicon.png", "/favicon.webp"]
   }
 };
 
