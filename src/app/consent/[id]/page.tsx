@@ -22,10 +22,6 @@ export default async function ConsentPage({ params }: { params: { id: string } }
         <p className="sub mt">One screen. This links your inbox so review threads and tracking numbers stay in one place.</p>
         <div className="mt2 goog">
           <div className="gbar"><span style={{ fontSize: 12.5, color: "#5f6368" }}>Sign in with Google</span></div>
-          <div className="warn">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 9v5M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>
-            Google has not verified this app
-          </div>
           <div className="body">
             <h3>Shure World wants to access your Google Account</h3>
             <div className="acct"><div className="ga">{app.email[0]?.toUpperCase()}</div>{app.email}</div>
