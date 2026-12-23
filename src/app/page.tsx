@@ -59,7 +59,7 @@ export default function Home() {
           {PRODUCTS.map((p) => (
             <div className="prod" key={p.n}>
               <div className="art">
-                {p.img ? <img src={p.img} alt={p.n} width="60" /> : <svg width="60" height="80" viewBox="0 0 60 80" fill="none" stroke="#8b8b85" strokeWidth="1.4"><path d={p.d} /></svg>}
+                {p.img ? <img src={p.img} alt={p.n} width="60" height="80" style={{ objectFit: "contain" }} /> : <svg width="60" height="80" viewBox="0 0 60 80" fill="none" stroke="#8b8b85" strokeWidth="1.4"><path d={p.d} /></svg>}
               </div>
               <div className="meta"><b>{p.n}</b><span>{p.p} · sponsored</span></div>
             </div>
