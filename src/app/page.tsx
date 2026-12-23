@@ -4,10 +4,10 @@ import { Footer } from "@/components/footer";
 import { Arrow, Plus } from "@/components/icons";
 
 const PRODUCTS = [
-  { n: "SM7B studio microphone", p: "$399", d: "M9 8h36v46H9z" },
-  { n: "SE215 sound isolating earphones", p: "$119", d: "M16 16h28v28H16z" },
-  { n: "AONIC 50 wireless headphones", p: "$299", d: "M15 52V40a28 28 0 0 1 56 0v12" },
-  { n: "MV7+ podcast microphone", p: "$279", d: "M14 8h30v42H14z" }
+  { n: "SM7B studio microphone", p: "$399", d: "M9 8h36v46H9z", img: "/gear/sm7b.jpeg" },
+  { n: "SE215 sound isolating earphones", p: "$119", d: "M16 16h28v28H16z", img: "/gear/se215.jpg" },
+  { n: "AONIC 50 wireless headphones", p: "$299", d: "M15 52V40a28 28 0 0 1 56 0v12", img: "/gear/aonic.jpeg" },
+  { n: "MV7+ podcast microphone", p: "$279", d: "M14 8h30v42H14z", img: "/gear/mv7.jpeg" }
 ];
 
 const FAQ: [string, string][] = [
@@ -59,7 +59,7 @@ export default function Home() {
           {PRODUCTS.map((p) => (
             <div className="prod" key={p.n}>
               <div className="art">
-                <svg width="60" height="80" viewBox="0 0 60 80" fill="none" stroke="#8b8b85" strokeWidth="1.4"><path d={p.d} /></svg>
+                {p.img ? <img src={p.img} alt={p.n} width="60" /> : <svg width="60" height="80" viewBox="0 0 60 80" fill="none" stroke="#8b8b85" strokeWidth="1.4"><path d={p.d} /></svg>}
               </div>
               <div className="meta"><b>{p.n}</b><span>{p.p} · sponsored</span></div>
             </div>
