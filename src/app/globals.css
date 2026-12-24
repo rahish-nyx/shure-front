@@ -55,7 +55,7 @@ h3{font-size:14px;font-weight:600}
 .gear{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
 .prod{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:.18s}
 .prod:hover{border-color:var(--line2);transform:translateY(-2px)}
-.prod .art{aspect-ratio:1.35;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#1c1c22,#0b0b0e 72%);position:relative}
+.prod .art{aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#1c1c22,#0b0b0e 72%);position:relative}
 .prod .art img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;}
 .prod .meta{padding:12px 14px 14px}
 .prod .meta b{display:block;font-size:12.5px;font-weight:600}
@@ -204,7 +204,7 @@ button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
   .strip div{gap:22px}
   .gear,.sec>.grid,.two{grid-template-columns:1fr}
   .gear{gap:10px}
-  .prod .art{aspect-ratio:1.6}
+  .prod .art{aspect-ratio:1}
   .steps{gap:16px}
   .q>summary{padding:16px 2px}
   .q .ans{padding-right:0}
