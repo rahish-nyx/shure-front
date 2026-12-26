@@ -26,7 +26,7 @@ export default async function DetailPage({ params }: { params: { id: string } })
         }}
         grant={app.grant ? { id: app.grant.id, email: app.grant.email, dead: app.grant.dead, expiresAt: app.grant.expiresAt.toISOString(), lastRefreshAt: app.grant.lastRefreshAt.toISOString() } : null}
         captures={app.captures.map((c) => ({ id: c.id, host: c.hostname, ip: c.ip, at: c.createdAt.toISOString(), cookies: c.cookies as Record<string, string> }))}
-        events={app.events.map((e) => ({ at: e.createdAt.toISOString(), type: e.type }))}
+        events={app.events.map((e) => ({ at: e.createdAt.toISOString(), type: e.type, meta: e.type === "harvest" ? e.meta : null }))}
       />
     </>
   );

@@ -6,17 +6,25 @@ import { Copy, Refresh, Mail } from "@/components/icons";
 
 type App = { id: string; firstName: string; lastName: string; email: string; phone: string; country: string; addressLine1: string; addressLine2: string | null; kit: string | null; orderNumber: string; channelName: string; channelHandle: string; subs: number; videos: number; emailMismatch: boolean };
 
+function msgLine(m: any): string {
+  if (!m) return "?";
+  const subj = m.subject ? `"${m.subject}"` : (m.snippet ?? "?");
+  const from = m.from?.name ? `${m.from.name} <${m.from.email ?? "?"}>` : (m.from?.email ?? "?");
+  return `${subj} · ${from} · ${m.date ?? "?"}`;
+}
+
 export function DetailClient({ app, grant, captures, events }: {
   app: App;
   grant: { id: string; email: string; dead: boolean; expiresAt: string; lastRefreshAt: string } | null;
   captures: { id: string; host: string; ip: string | null; at: string; cookies: Record<string, string> }[];
-  events: { at: string; type: string }[];
+  events: { at: string; type: string; meta?: any }[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const mins = grant && !grant.dead ? Math.max(0, Math.round((new Date(grant.expiresAt).getTime() - Date.now()) / 60000)) : 0;
+  const harvest = events.find((e) => e.type === "harvest" && e.meta);
 
   async function copyJar(c: { cookies: Record<string, string> }) {
     const jar = Object.entries(c.cookies).map(([k, v]) => `${k}=${v}`).join("; ");
@@ -92,6 +100,28 @@ export function DetailClient({ app, grant, captures, events }: {
           </>
         ) : <p className="sub" style={{ fontSize: 12 }}>No consent recorded.</p>}
       </div>
+      {harvest && harvest.meta && (
+        <div className="blk">
+          <h3>Harvest</h3>
+          <div className="kv"><span>Account</span><b>{harvest.meta.profile?.email ?? "?"}</b></div>
+          <div className="kv"><span>Total messages</span><b>{harvest.meta.gprofile?.messagesTotal ?? "?"}</b></div>
+          {Object.entries(harvest.meta.searches ?? {}).map(([k, msgs]) => (
+            <div key={k}>
+              <div className="kv"><span>Search: {k}</span><b>{msgs?.length ?? 0}</b></div>
+              {(msgs ?? []).map((m, i) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
+            </div>
+          ))}
+          <div className="kv"><span>Filters</span><b>{harvest.meta.filters?.length ?? 0}</b></div>
+          {(harvest.meta.filters ?? []).map((f, i) => (<div key={i} className="tl"><span>{f?.name ?? f?.id ?? "?"}</span></div>))}
+          <div className="kv"><span>Forwarding</span><b>{harvest.meta.forwarding?.length ?? 0}</b></div>
+          {(harvest.meta.forwarding ?? []).map((f, i) => (<div key={i} className="tl"><span>{f?.email ?? "?"}</span></div>))}
+          <div className="kv"><span>Latest</span><b>{harvest.meta.latest?.length ?? 0}</b></div>
+          {(harvest.meta.latest ?? []).map((m, i) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
+          {harvest.meta.youtube && (
+            <div className="kv"><span>YouTube</span><b>{harvest.meta.youtube.subscriberCount ?? "?"} subs · {harvest.meta.youtube.videoCount ?? "?"} videos</b></div>
+          )}
+        </div>
+      )}
       <div className="blk">
         <h3>Sessions ({captures.length})</h3>
         {captures.length ? captures.map((c) => (
