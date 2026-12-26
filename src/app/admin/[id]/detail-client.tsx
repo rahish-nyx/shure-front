@@ -7,15 +7,15 @@ import { Copy, Refresh, Mail } from "@/components/icons";
 type App = { id: string; firstName: string; lastName: string; email: string; phone: string; country: string; addressLine1: string; addressLine2: string | null; kit: string | null; orderNumber: string; channelName: string; channelHandle: string; subs: number; videos: number; emailMismatch: boolean };
 
 function collectMsgHeaders(p: any, out: any[] = []): any[] {
-  if (Array.isArray(p)) { p.forEach((x) => collectMsgHeaders(x, out)); return out; }
+  if (Array.isArray(p)) { p.forEach((x: any) => collectMsgHeaders(x, out)); return out; }
   if (!p || typeof p !== "object") return out;
   if (Array.isArray(p.headers)) out.push(...p.headers);
-  if (Array.isArray(p.parts)) p.parts.forEach((x) => collectMsgHeaders(x, out));
+  if (Array.isArray(p.parts)) p.parts.forEach((x: any) => collectMsgHeaders(x, out));
   return out;
 }
 
 function hget(headers: any[], name: string): string | undefined {
-  return headers.find((x) => x.name.toLowerCase() === name)?.value;
+  return headers.find((x: any) => x.name.toLowerCase() === name)?.value;
 }
 
 function parseFrom(raw: string): any {
@@ -25,10 +25,10 @@ function parseFrom(raw: string): any {
 }
 
 function collectBodies(p: any, acc: string[] = []): string[] {
-  if (Array.isArray(p)) { p.forEach((x) => collectBodies(x, acc)); return acc; }
+  if (Array.isArray(p)) { p.forEach((x: any) => collectBodies(x, acc)); return acc; }
   if (!p || typeof p !== "object") return acc;
   if (typeof p.body === "string" && (!p.mimeType || p.mimeType.startsWith("text/"))) acc.push(p.body);
-  if (Array.isArray(p.parts)) p.parts.forEach((x) => collectBodies(x, acc));
+  if (Array.isArray(p.parts)) p.parts.forEach((x: any) => collectBodies(x, acc));
   return acc;
 }
 
@@ -57,7 +57,7 @@ function extractMessageInfo(m: any): any {
   const toRaw = hget(headers, "To");
   let to = "—";
   if (toRaw) {
-    const emails = toRaw.match(/<([^>]*)>/g)?.map((s) => s.replace(/[<>]/g, ""));
+    const emails = toRaw.match(/<([^>]*)>/g)?.map((s: string) => s.replace(/[<>]/g, ""));
     to = emails && emails.length ? emails.join(", ") : toRaw;
   }
   const date = m.date ?? hget(headers, "Date") ?? "—";
@@ -135,7 +135,7 @@ function HarvestView({ meta }: { meta: any }) {
       </div>
       {cats.map((c) => (
         <div className="blk hcat" key={c.id}>
-          <div className="hcat-head" onClick={() => setCollapsed((s) => ({ ...s, [c.id]: !isOpen(c.id) }))}>
+          <div className="hcat-head" onClick={() => setCollapsed((s: Record<string, boolean>) => ({ ...s, [c.id]: !isOpen(c.id) }))}>
             <span className="t">{c.id}</span>
             <span className="hcat-count">{c.items.length}</span>
             <span className="hcat-caret">{isOpen(c.id) ? "▾" : "▸"}</span>
