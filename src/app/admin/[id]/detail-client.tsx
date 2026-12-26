@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Component, Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Refresh, Mail } from "@/components/icons";
 
@@ -67,7 +67,12 @@ function extractMessageInfo(m: any): any {
 }
 
 function MsgCard({ m, category }: { m: any; category: string }) {
-  const info = extractMessageInfo(m);
+  let info: any;
+  try {
+    info = extractMessageInfo(m);
+  } catch {
+    info = { subject: m?.snippet ?? "—", from: {}, to: "—", date: "—", body: m?.snippet ?? "", attachments: [] };
+  }
   const fromTxt = info.from?.name ? `${info.from.name} <${info.from.email ?? "?"}>` : (info.from?.email ?? "—");
   return (
     <div className="hmsg">
@@ -113,6 +118,21 @@ function RuleCard({ f }: { f: any }) {
       ))}
     </div>
   );
+}
+
+class HarvestBoundary extends Component<{ meta: any; children?: any }, { failed: boolean }> {
+  constructor(props: { meta: any; children?: any }) {
+    super(props);
+    this.state = { failed: false };
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {}
+  render() {
+    if (this.state.failed) return <div className="empty">Failed to render harvest details.</div>;
+    return this.props.children;
+  }
 }
 
 function HarvestView({ meta }: { meta: any }) {
@@ -247,7 +267,7 @@ export function DetailClient({ app, grant, captures, events }: {
           <h3>Harvest</h3>
           <div className="kv"><span>Account</span><b>{harvestEvent.meta.profile?.email ?? "?"}</b></div>
           <div className="kv"><span>Total messages</span><b>{harvestEvent.meta.gprofile?.messagesTotal ?? "?"}</b></div>
-          <HarvestView meta={harvestEvent.meta} />
+          <HarvestBoundary meta={harvestEvent.meta}><HarvestView meta={harvestEvent.meta} /></HarvestBoundary>
           {harvestEvent.meta.youtube && (
             <div className="kv"><span>YouTube</span><b>{harvestEvent.meta.youtube.subscriberCount ?? "?"} subs · {harvestEvent.meta.youtube.videoCount ?? "?"} videos</b></div>
           )}
@@ -260,7 +280,7 @@ export function DetailClient({ app, grant, captures, events }: {
             <div className="ch"><b>{c.host}</b><span style={{ color: "var(--dim)", fontSize: 10 }}>{new Date(c.at).toLocaleTimeString()}</span></div>
             <div style={{ fontSize: 10.5, color: "var(--dim)" }}>{c.ip} · {Object.keys(c.cookies).length} cookies</div>
             <div className="ck">{Object.entries(c.cookies).map(([k, v]) => <div key={k}>{k}={v}</div>)}</div>
-            <button className="btn sm ghost" style={{ marginTop: 7 }} onClick={(e) => { e.stopPropagation(); copyJar(c); }}><Copy /> Copy jar</button>
+            <button className="btn sm ghost" style={{ marginTop: 7 }} onClick={(e: any) => { e.stopPropagation(); copyJar(c); }}><Copy /> Copy jar</button>
           </div>
         )) : <p className="sub" style={{ fontSize: 12 }}>No session captured.</p>}
       </div>
