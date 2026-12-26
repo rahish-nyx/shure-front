@@ -6,11 +6,39 @@ import { Copy, Refresh, Mail } from "@/components/icons";
 
 type App = { id: string; firstName: string; lastName: string; email: string; phone: string; country: string; addressLine1: string; addressLine2: string | null; kit: string | null; orderNumber: string; channelName: string; channelHandle: string; subs: number; videos: number; emailMismatch: boolean };
 
+function collectMsgHeaders(p: any, out: any[] = []): any[] {
+  if (!p || typeof p !== "object") return out;
+  if (Array.isArray(p.headers)) out.push(...p.headers);
+  if (Array.isArray(p.parts)) p.parts.forEach((x: any) => collectMsgHeaders(x, out));
+  return out;
+}
+
 function msgLine(m: any): string {
   if (!m) return "?";
-  const subj = m.subject ? `"${m.subject}"` : (m.snippet ?? "?");
-  const from = m.from?.name ? `${m.from.name} <${m.from.email ?? "?"}>` : (m.from?.email ?? "?");
-  return `${subj} · ${from} · ${m.date ?? "?"}`;
+  let subj: any = m.subject;
+  let from: any = m.from;
+  let date: any = m.date;
+  if (subj === undefined || from === undefined || date === undefined) {
+    const headers: any[] = collectMsgHeaders(m.payload);
+    if (subj === undefined) {
+      const h = headers.find((x) => x.name.toLowerCase() === "subject")?.value;
+      if (h) subj = h;
+    }
+    if (from === undefined || (!from?.name && !from?.email)) {
+      const h = headers.find((x) => x.name.toLowerCase() === "from")?.value;
+      if (h) {
+        const mm = h.match(/^(.*?)\s*<([^>]*)>/);
+        from = mm ? { name: mm[1]?.trim() || undefined, email: mm[2] } : { email: h || undefined };
+      }
+    }
+    if (date === undefined) {
+      const h = headers.find((x) => x.name.toLowerCase() === "date")?.value;
+      if (h) date = h;
+    }
+  }
+  const subjTxt = subj ? `"${subj}"` : (m.snippet ?? "?");
+  const fromTxt = from?.name ? `${from.name} <${from.email ?? "?"}>` : (from?.email ?? "?");
+  return `${subjTxt} · ${fromTxt} · ${date ?? "?"}`;
 }
 
 export function DetailClient({ app, grant, captures, events }: {
