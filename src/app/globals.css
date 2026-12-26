@@ -243,3 +243,28 @@ button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
   .review .r b{max-width:100%;text-align:left}
   .goog .gf a,.goog .gf button{flex:1;text-align:center}
 }
+
+/* Harvest category/message view */
+.hv-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hcat{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.hcat-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;background:var(--ink2)}
+.hcat-head .t{flex:1;font-weight:600;font-size:13px}
+.hcat-count{min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:999px;background:var(--line2);color:var(--txt);font-size:11px;padding:0 7px}
+.hcat-caret{color:var(--dim);font-size:11px}
+.hcat-body{padding:4px 14px 14px;display:grid;gap:10px}
+.hcard{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.hcard-title{font-weight:600;font-size:12.5px;margin-bottom:8px}
+.hkv{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.hkv:last-child{border:0}
+.hkv span{color:var(--mut)}
+.hmsg{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.hmsg + .hmsg{margin-top:10px}
+.hmsg-title{font-weight:600;font-size:13.5px;margin-bottom:8px;word-wrap:break-word;overflow-wrap:anywhere}
+.hmsg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px;font-size:12px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hmsg-grid .k{color:var(--dim)}
+.hmsg-body{margin-top:10px}
+.hmsg-label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.hmsg-body-text{font-size:12.5px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;line-height:1.6}
+.hmsg-attach{margin-top:10px}
+.hmsg-attach ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mut);word-wrap:break-word;overflow-wrap:anywhere}
+.hv *{word-wrap:break-word;overflow-wrap:anywhere}

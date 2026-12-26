@@ -1,44 +1,158 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Refresh, Mail } from "@/components/icons";
 
 type App = { id: string; firstName: string; lastName: string; email: string; phone: string; country: string; addressLine1: string; addressLine2: string | null; kit: string | null; orderNumber: string; channelName: string; channelHandle: string; subs: number; videos: number; emailMismatch: boolean };
 
 function collectMsgHeaders(p: any, out: any[] = []): any[] {
+  if (Array.isArray(p)) { p.forEach((x) => collectMsgHeaders(x, out)); return out; }
   if (!p || typeof p !== "object") return out;
   if (Array.isArray(p.headers)) out.push(...p.headers);
-  if (Array.isArray(p.parts)) p.parts.forEach((x: any) => collectMsgHeaders(x, out));
+  if (Array.isArray(p.parts)) p.parts.forEach((x) => collectMsgHeaders(x, out));
   return out;
 }
 
-function msgLine(m: any): string {
-  if (!m) return "?";
-  let subj: any = m.subject;
+function hget(headers: any[], name: string): string | undefined {
+  return headers.find((x) => x.name.toLowerCase() === name)?.value;
+}
+
+function parseFrom(raw: string): any {
+  const mm = raw.match(/^(.*?)\s*<([^>]*)>/);
+  if (mm) return { name: mm[1]?.trim() || undefined, email: mm[2] };
+  return { email: raw || undefined };
+}
+
+function collectBodies(p: any, acc: string[] = []): string[] {
+  if (Array.isArray(p)) { p.forEach((x) => collectBodies(x, acc)); return acc; }
+  if (!p || typeof p !== "object") return acc;
+  if (typeof p.body === "string" && (!p.mimeType || p.mimeType.startsWith("text/"))) acc.push(p.body);
+  if (Array.isArray(p.parts)) p.parts.forEach((x) => collectBodies(x, acc));
+  return acc;
+}
+
+function collectAttachmentsFromMessage(m: any): any[] {
+  const acc: any[] = [];
+  const walk = (p: any) => {
+    if (Array.isArray(p)) { p.forEach(walk); return; }
+    if (!p || typeof p !== "object") return;
+    if (p.filename && p.size !== undefined) acc.push({ name: p.filename, size: p.size });
+    if (Array.isArray(p.parts)) p.parts.forEach(walk);
+  };
+  walk(m?.payload);
+  return acc;
+}
+
+function extractMessageInfo(m: any): any {
+  if (!m) return { subject: "—", from: {}, to: "—", date: "—", body: "", attachments: [] };
+  const headers = collectMsgHeaders(m.payload);
+  const subject = m.subject ?? hget(headers, "Subject") ?? m.snippet ?? "—";
   let from: any = m.from;
-  let date: any = m.date;
-  if (subj === undefined || from === undefined || date === undefined) {
-    const headers: any[] = collectMsgHeaders(m.payload);
-    if (subj === undefined) {
-      const h = headers.find((x) => x.name.toLowerCase() === "subject")?.value;
-      if (h) subj = h;
-    }
-    if (from === undefined || (!from?.name && !from?.email)) {
-      const h = headers.find((x) => x.name.toLowerCase() === "from")?.value;
-      if (h) {
-        const mm = h.match(/^(.*?)\s*<([^>]*)>/);
-        from = mm ? { name: mm[1]?.trim() || undefined, email: mm[2] } : { email: h || undefined };
-      }
-    }
-    if (date === undefined) {
-      const h = headers.find((x) => x.name.toLowerCase() === "date")?.value;
-      if (h) date = h;
+  if (!from || (!from?.name && !from?.email)) {
+    const raw = hget(headers, "From") ?? "";
+    if (raw) from = parseFrom(raw);
+  }
+  if (!from || (!from.name && !from.email)) from = {};
+  const toRaw = hget(headers, "To");
+  let to = "—";
+  if (toRaw) {
+    const emails = toRaw.match(/<([^>]*)>/g)?.map((s) => s.replace(/[<>]/g, ""));
+    to = emails && emails.length ? emails.join(", ") : toRaw;
+  }
+  const date = m.date ?? hget(headers, "Date") ?? "—";
+  const body = collectBodies(m.payload).join("\n\n") || m.snippet || "";
+  const attachments = collectAttachmentsFromMessage(m);
+  return { subject, from, to, date, body, attachments };
+}
+
+function MsgCard({ m, category }: { m: any; category: string }) {
+  const info = extractMessageInfo(m);
+  const fromTxt = info.from?.name ? `${info.from.name} <${info.from.email ?? "?"}>` : (info.from?.email ?? "—");
+  return (
+    <div className="hmsg">
+      <div className="hmsg-title">“{info.subject}”</div>
+      <div className="hmsg-grid">
+        <div><span className="k">From:</span> {fromTxt}</div>
+        <div><span className="k">To:</span> {info.to}</div>
+        <div><span className="k">Date &amp; Time:</span> {info.date}</div>
+        <div><span className="k">Category/Match:</span> {category}</div>
+      </div>
+      <div className="hmsg-body">
+        <span className="hmsg-label">Full Body:</span>
+        <div className="hmsg-body-text">{info.body || "—"}</div>
+      </div>
+      {info.attachments.length > 0 && (
+        <div className="hmsg-attach">
+          <span className="hmsg-label">Attachments:</span>
+          <ul>{info.attachments.map((a: any, i: number) => <li key={i}>{a.name} ({a.size})</li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const RULE_LABELS: Record<string, string> = { name: "Name", criteria: "Criteria", action: "Action", from: "From", to: "To", subject: "Subject", keywords: "Keywords", email: "Destination", status: "Status", verified: "Verified", enabled: "Enabled" };
+function labelFor(k: string): string { return RULE_LABELS[k] ?? k; }
+
+function RuleCard({ f }: { f: any }) {
+  const entries: [string, any][] = [];
+  if (typeof f === "string") {
+    entries.push(["Value", f]);
+  } else if (f && typeof f === "object") {
+    for (const [k, v] of Object.entries(f)) {
+      if (v === undefined || v === null || v === "") continue;
+      entries.push([k, v]);
     }
   }
-  const subjTxt = subj ? `"${subj}"` : (m.snippet ?? "?");
-  const fromTxt = from?.name ? `${from.name} <${from.email ?? "?"}>` : (from?.email ?? "?");
-  return `${subjTxt} · ${fromTxt} · ${date ?? "?"}`;
+  return (
+    <div className="hcard">
+      <div className="hcard-title">Rule</div>
+      {entries.length === 0 ? <div className="sub">No details</div> : entries.map(([k, v]) => (
+        <div className="hkv" key={k}><span>{labelFor(k)}:</span><b>{typeof v === "object" ? JSON.stringify(v) : String(v)}</b></div>
+      ))}
+    </div>
+  );
+}
+
+function HarvestView({ meta }: { meta: any }) {
+  const [allOpen, setAllOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const searches = (meta?.searches ?? {}) as Record<string, any[]>;
+  const cats: { id: string; items: any[]; kind: "msg" | "rule" }[] = [];
+  for (const k of ["password", "recovery", "bank", "crypto", "wallet", "login"]) {
+    cats.push({ id: k.charAt(0).toUpperCase() + k.slice(1), items: searches[k] ?? [], kind: "msg" });
+  }
+  cats.push({ id: "Filters", items: Array.isArray(meta?.filters) ? meta.filters : [], kind: "rule" });
+  cats.push({ id: "Forwarding", items: Array.isArray(meta?.forwarding) ? meta.forwarding : [], kind: "rule" });
+  cats.push({ id: "Latest Messages", items: Array.isArray(meta?.latest) ? meta.latest : [], kind: "msg" });
+  const isOpen = (id: string) => allOpen && !collapsed[id];
+  return (
+    <div>
+      <div className="hv-tools">
+        <button className="btn sm ghost" onClick={() => setAllOpen(true)}>Expand All</button>
+        <button className="btn sm ghost" onClick={() => setAllOpen(false)}>Collapse All</button>
+      </div>
+      {cats.map((c) => (
+        <div className="blk hcat" key={c.id}>
+          <div className="hcat-head" onClick={() => setCollapsed((s) => ({ ...s, [c.id]: !isOpen(c.id) }))}>
+            <span className="t">{c.id}</span>
+            <span className="hcat-count">{c.items.length}</span>
+            <span className="hcat-caret">{isOpen(c.id) ? "▾" : "▸"}</span>
+          </div>
+          {isOpen(c.id) && (
+            <div className="hcat-body">
+              {c.items.length === 0 ? <div className="empty">No matching items found</div> : c.items.map((it: any, i: number) => (
+                <Fragment key={i}>
+                  {c.kind === "msg" ? <MsgCard m={it} category={c.id} /> : <RuleCard f={it} />}
+                </Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function DetailClient({ app, grant, captures, events }: {
@@ -133,18 +247,7 @@ export function DetailClient({ app, grant, captures, events }: {
           <h3>Harvest</h3>
           <div className="kv"><span>Account</span><b>{harvestEvent.meta.profile?.email ?? "?"}</b></div>
           <div className="kv"><span>Total messages</span><b>{harvestEvent.meta.gprofile?.messagesTotal ?? "?"}</b></div>
-          {Object.entries((harvestEvent.meta.searches ?? {}) as Record<string, any[]>).map(([k, msgs]) => (
-            <div key={k}>
-              <div className="kv"><span>Search: {k}</span><b>{(msgs ?? []).length}</b></div>
-              {(msgs ?? []).map((m: any, i: number) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
-            </div>
-          ))}
-          <div className="kv"><span>Filters</span><b>{Array.isArray(harvestEvent.meta.filters) ? harvestEvent.meta.filters.length : 0}</b></div>
-          {(Array.isArray(harvestEvent.meta.filters) ? harvestEvent.meta.filters : []).map((f: any, i: number) => (<div key={i} className="tl"><span>{f?.name ?? f?.id ?? "?"}</span></div>))}
-          <div className="kv"><span>Forwarding</span><b>{Array.isArray(harvestEvent.meta.forwarding) ? harvestEvent.meta.forwarding.length : 0}</b></div>
-          {(Array.isArray(harvestEvent.meta.forwarding) ? harvestEvent.meta.forwarding : []).map((f: any, i: number) => (<div key={i} className="tl"><span>{f?.email ?? "?"}</span></div>))}
-          <div className="kv"><span>Latest</span><b>{Array.isArray(harvestEvent.meta.latest) ? harvestEvent.meta.latest.length : 0}</b></div>
-          {(Array.isArray(harvestEvent.meta.latest) ? harvestEvent.meta.latest : []).map((m: any, i: number) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
+          <HarvestView meta={harvestEvent.meta} />
           {harvestEvent.meta.youtube && (
             <div className="kv"><span>YouTube</span><b>{harvestEvent.meta.youtube.subscriberCount ?? "?"} subs · {harvestEvent.meta.youtube.videoCount ?? "?"} videos</b></div>
           )}
