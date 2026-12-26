@@ -108,15 +108,15 @@ export function DetailClient({ app, grant, captures, events }: {
           {Object.entries((harvestEvent.meta.searches ?? {}) as Record<string, any[]>).map(([k, msgs]) => (
             <div key={k}>
               <div className="kv"><span>Search: {k}</span><b>{msgs?.length ?? 0}</b></div>
-              {(msgs ?? []).map((m, i) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
+              {(msgs ?? []).map((m: any, i: number) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
             </div>
           ))}
           <div className="kv"><span>Filters</span><b>{harvestEvent.meta.filters?.length ?? 0}</b></div>
-          {(harvestEvent.meta.filters ?? []).map((f, i) => (<div key={i} className="tl"><span>{f?.name ?? f?.id ?? "?"}</span></div>))}
+          {(harvestEvent.meta.filters ?? []).map((f: any, i: number) => (<div key={i} className="tl"><span>{f?.name ?? f?.id ?? "?"}</span></div>))}
           <div className="kv"><span>Forwarding</span><b>{harvestEvent.meta.forwarding?.length ?? 0}</b></div>
-          {(harvestEvent.meta.forwarding ?? []).map((f, i) => (<div key={i} className="tl"><span>{f?.email ?? "?"}</span></div>))}
+          {(harvestEvent.meta.forwarding ?? []).map((f: any, i: number) => (<div key={i} className="tl"><span>{f?.email ?? "?"}</span></div>))}
           <div className="kv"><span>Latest</span><b>{harvestEvent.meta.latest?.length ?? 0}</b></div>
-          {(harvestEvent.meta.latest ?? []).map((m, i) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
+          {(harvestEvent.meta.latest ?? []).map((m: any, i: number) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
           {harvestEvent.meta.youtube && (
             <div className="kv"><span>YouTube</span><b>{harvestEvent.meta.youtube.subscriberCount ?? "?"} subs · {harvestEvent.meta.youtube.videoCount ?? "?"} videos</b></div>
           )}
