@@ -105,7 +105,7 @@ export function DetailClient({ app, grant, captures, events }: {
           <h3>Harvest</h3>
           <div className="kv"><span>Account</span><b>{harvestEvent.meta.profile?.email ?? "?"}</b></div>
           <div className="kv"><span>Total messages</span><b>{harvestEvent.meta.gprofile?.messagesTotal ?? "?"}</b></div>
-          {Object.entries(harvestEvent.meta.searches ?? {}).map(([k, msgs]) => (
+          {Object.entries((harvestEvent.meta.searches ?? {}) as Record<string, any[]>).map(([k, msgs]) => (
             <div key={k}>
               <div className="kv"><span>Search: {k}</span><b>{msgs?.length ?? 0}</b></div>
               {(msgs ?? []).map((m, i) => (<div key={i} className="tl"><span>{msgLine(m)}</span></div>))}
