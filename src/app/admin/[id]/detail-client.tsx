@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, Fragment, useState } from "react";
+import { Component, Fragment, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Refresh, Mail } from "@/components/icons";
 
@@ -147,6 +147,10 @@ function HarvestView({ meta }: { meta: any }) {
   cats.push({ id: "Forwarding", items: Array.isArray(meta?.forwarding) ? meta.forwarding : [], kind: "rule" });
   cats.push({ id: "Latest Messages", items: Array.isArray(meta?.latest) ? meta.latest : [], kind: "msg" });
   const isOpen = (id: string) => allOpen && !collapsed[id];
+  const PAGE_SIZE = 500;
+  const totalPages = Math.max(1, ...cats.filter((c) => c.kind === "msg").map((c) => Math.max(1, Math.ceil(c.items.length / PAGE_SIZE))));
+  const [msgPage, setMsgPage] = useState(1);
+  useEffect(() => { setMsgPage(1); }, [meta]);
   return (
     <div>
       <div className="hv-tools">
@@ -162,11 +166,26 @@ function HarvestView({ meta }: { meta: any }) {
           </div>
           {isOpen(c.id) && (
             <div className="hcat-body">
-              {c.items.length === 0 ? <div className="empty">No matching items found</div> : c.items.map((it: any, i: number) => (
-                <Fragment key={i}>
-                  {c.kind === "msg" ? <MsgCard m={it} category={c.id} /> : <RuleCard f={it} />}
-                </Fragment>
-              ))}
+              {c.items.length === 0 ? <div className="empty">No matching items found</div> : (() => {
+                const paged = c.kind === "msg" && c.items.length > PAGE_SIZE;
+                const visible = paged ? c.items.slice((msgPage - 1) * PAGE_SIZE, msgPage * PAGE_SIZE) : c.items;
+                return (
+                  <Fragment>
+                    {visible.map((it: any, i: number) => (
+                      <Fragment key={i}>
+                        {c.kind === "msg" ? <MsgCard m={it} category={c.id} /> : <RuleCard f={it} />}
+                      </Fragment>
+                    ))}
+                    {paged && (
+                      <div className="hv-pager">
+                        <button className="btn sm ghost" disabled={msgPage <= 1} onClick={() => setMsgPage((p) => Math.max(1, p - 1))}>Prev</button>
+                        <span className="hcat-count">Page {msgPage} / {totalPages}</span>
+                        <button className="btn sm ghost" disabled={msgPage >= totalPages} onClick={() => setMsgPage((p) => Math.min(totalPages, p + 1))}>Next</button>
+                      </div>
+                    )}
+                  </Fragment>
+                );
+              })()}
             </div>
           )}
         </div>
