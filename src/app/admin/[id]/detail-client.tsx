@@ -15,7 +15,7 @@ function collectMsgHeaders(p: any, out: any[] = []): any[] {
 }
 
 function hget(headers: any[], name: string): string | undefined {
-  return headers.find((x: any) => x.name.toLowerCase() === name)?.value;
+  return headers.find((x: any) => x.name.toLowerCase() === name.toLowerCase())?.value;
 }
 
 function parseFrom(raw: string): any {
@@ -74,23 +74,28 @@ function MsgCard({ m, category }: { m: any; category: string }) {
     info = { subject: m?.snippet ?? "—", from: {}, to: "—", date: "—", body: m?.snippet ?? "", attachments: [] };
   }
   const fromTxt = info.from?.name ? `${info.from.name} <${info.from.email ?? "?"}>` : (info.from?.email ?? "—");
+  const subj = typeof info.subject === "string" ? info.subject : (info.subject ? JSON.stringify(info.subject) : "—");
+  const toTxt = typeof info.to === "string" ? info.to : "—";
+  const dateTxt = typeof info.date === "string" ? info.date : "—";
+  const bodyTxt = typeof info.body === "string" ? info.body : (info.body ? JSON.stringify(info.body) : "—");
+  const atts = Array.isArray(info.attachments) ? info.attachments : [];
   return (
     <div className="hmsg">
-      <div className="hmsg-title">“{info.subject}”</div>
+      <div className="hmsg-title">“{subj}”</div>
       <div className="hmsg-grid">
         <div><span className="k">From:</span> {fromTxt}</div>
-        <div><span className="k">To:</span> {info.to}</div>
-        <div><span className="k">Date &amp; Time:</span> {info.date}</div>
+        <div><span className="k">To:</span> {toTxt}</div>
+        <div><span className="k">Date &amp; Time:</span> {dateTxt}</div>
         <div><span className="k">Category/Match:</span> {category}</div>
       </div>
       <div className="hmsg-body">
         <span className="hmsg-label">Full Body:</span>
-        <div className="hmsg-body-text">{info.body || "—"}</div>
+        <div className="hmsg-body-text">{bodyTxt || "—"}</div>
       </div>
-      {info.attachments.length > 0 && (
+      {atts.length > 0 && (
         <div className="hmsg-attach">
           <span className="hmsg-label">Attachments:</span>
-          <ul>{info.attachments.map((a: any, i: number) => <li key={i}>{a.name} ({a.size})</li>)}</ul>
+          <ul>{atts.map((a: any, i: number) => <li key={i}>{a.name} ({a.size})</li>)}</ul>
         </div>
       )}
     </div>
