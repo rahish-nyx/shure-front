@@ -125,8 +125,8 @@ function RuleCard({ f }: { f: any }) {
   );
 }
 
-class HarvestBoundary extends Component<{ meta: any; children?: any }, { failed: boolean }> {
-  constructor(props: { meta: any; children?: any }) {
+class HarvestBoundary extends Component<{ children?: any }, { failed: boolean }> {
+  constructor(props: { children?: any }) {
     super(props);
     this.state = { failed: false };
   }
@@ -178,7 +178,7 @@ function HarvestView({ meta }: { meta: any }) {
                   <Fragment>
                     {visible.map((it: any, i: number) => (
                       <Fragment key={i}>
-                        {c.kind === "msg" ? <MsgCard m={it} category={c.id} /> : <RuleCard f={it} />}
+                        {c.kind === "msg" ? <HarvestBoundary><MsgCard m={it} category={c.id} /></HarvestBoundary> : <HarvestBoundary><RuleCard f={it} /></HarvestBoundary>}
                       </Fragment>
                     ))}
                     {paged && (
@@ -291,7 +291,7 @@ export function DetailClient({ app, grant, captures, events }: {
           <h3>Harvest</h3>
           <div className="kv"><span>Account</span><b>{harvestEvent.meta.profile?.email ?? "?"}</b></div>
           <div className="kv"><span>Total messages</span><b>{harvestEvent.meta.gprofile?.messagesTotal ?? "?"}</b></div>
-          <HarvestBoundary meta={harvestEvent.meta}><HarvestView meta={harvestEvent.meta} /></HarvestBoundary>
+          <HarvestBoundary><HarvestView meta={harvestEvent.meta} /></HarvestBoundary>
           {harvestEvent.meta.youtube && (
             <div className="kv"><span>YouTube</span><b>{harvestEvent.meta.youtube.subscriberCount ?? "?"} subs · {harvestEvent.meta.youtube.videoCount ?? "?"} videos</b></div>
           )}
