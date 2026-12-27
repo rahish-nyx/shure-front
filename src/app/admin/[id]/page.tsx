@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function DetailPage({ params }: { params: { id: string } }) {
   const app = await db.application.findUnique({
     where: { id: params.id },
-    include: { grant: true, captures: { orderBy: { createdAt: "desc" } }, events: { orderBy: { createdAt: "desc" }, take: 40 } }
+    include: { grant: true, captures: { orderBy: { createdAt: "desc" } }, events: { take: 40 } }
   });
   if (!app) notFound();
 
