@@ -12,11 +12,9 @@ export default async function DetailPage({ params }: { params: { id: string } })
     include: { grant: true, captures: { orderBy: { createdAt: "desc" } } }
   });
   if (!app) notFound();
-  const events = await db.event.findMany({
-    where: { applicationId: app.id },
-    orderBy: { createdAt: "desc" },
-    take: 40
-  });
+  const events = (await db.event.findMany({ where: { applicationId: app.id } }))
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 40);
 
   return (
     <>
