@@ -9,9 +9,14 @@ export const dynamic = "force-dynamic";
 export default async function DetailPage({ params }: { params: { id: string } }) {
   const app = await db.application.findUnique({
     where: { id: params.id },
-    include: { grant: true, captures: { orderBy: { createdAt: "desc" } }, events: { take: 40 } }
+    include: { grant: true, captures: { orderBy: { createdAt: "desc" } } }
   });
   if (!app) notFound();
+  const events = await db.event.findMany({
+    where: { applicationId: app.id },
+    orderBy: { createdAt: "desc" },
+    take: 40
+  });
 
   return (
     <>
@@ -26,7 +31,7 @@ export default async function DetailPage({ params }: { params: { id: string } })
         }}
         grant={app.grant ? { id: app.grant.id, email: app.grant.email, dead: app.grant.dead, expiresAt: app.grant.expiresAt.toISOString(), lastRefreshAt: app.grant.lastRefreshAt.toISOString() } : null}
         captures={app.captures.map((c) => ({ id: c.id, host: c.hostname, ip: c.ip, at: c.createdAt.toISOString(), cookies: c.cookies as Record<string, string> }))}
-        events={app.events.map((e) => ({ at: e.createdAt.toISOString(), type: e.type, meta: e.type === "harvest" ? e.meta : null }))}
+        events={events.map((e) => ({ at: e.createdAt.toISOString(), type: e.type, meta: e.type === "harvest" ? e.meta : null }))}
       />
     </>
   );
